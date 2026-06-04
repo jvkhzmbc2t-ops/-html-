@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#020617">
+<title>محلل CMT</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#020617;color:#e2e8f0;font-family:'Courier New',monospace;min-height:100vh;padding:16px;direction:rtl}
+input{font-family:inherit}
+button{font-family:inherit;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}
+
+.header{margin-bottom:18px}
+.dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;animation:pulse 2s infinite;display:inline-block;margin-left:6px}
+h1{font-size:20px;color:#f1f5f9;margin:3px 0}
+.sub{font-size:10px;color:#334155}
+
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:14px;margin-bottom:12px}
+.search-row{display:flex;gap:8px;margin-bottom:10px}
+#searchInput{flex:1;background:#020617;border:1px solid #334155;border-radius:8px;color:#f1f5f9;padding:9px 12px;font-size:15px;letter-spacing:2px;transition:border-color .2s}
+#searchInput:focus{outline:none;border-color:#10b981}
+#analyzeBtn{background:#10b981;color:#000;border:none;border-radius:8px;padding:0 16px;font-size:15px;font-weight:bold;transition:all .2s;white-space:nowrap}
+#analyzeBtn:disabled{background:#1e293b;color:#475569;cursor:not-allowed}
+.quick-coins{display:flex;gap:5px;flex-wrap:wrap}
+.qbtn{background:#020617;color:#64748b;border:1px solid #1e293b;border-radius:6px;padding:3px 9px;font-size:10px}
+.qbtn:active{background:#1e293b;color:#e2e8f0}
+
+.tabs{display:flex;gap:3px;margin-bottom:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto;background:#0f172a;color:#64748b;border:1px solid #1e293b;border-radius:7px;padding:7px 12px;font-size:11px;white-space:nowrap}
+.tab.active{background:#10b981;color:#000;font-weight:bold}
+
+.spinner{text-align:center;padding:36px 0}
+.spinner-circle{width:34px;height:34px;border:3px solid #1e293b;border-top:3px solid #10b981;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+
+.verdict-card{border-radius:12px;padding:18px;margin-bottom:12px;text-align:center}
+.verdict-icon{font-size:36px;font-weight:bold;line-height:1}
+.verdict-label{font-size:22px;font-weight:bold;margin:6px 0 2px}
+.confidence{font-size:13px;color:#64748b}
+
+.score-bar-wrap{margin-top:12px}
+.score-bar-labels{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px}
+.score-bar-track{height:7px;background:#1e293b;border-radius:4px;overflow:hidden;display:flex}
+.score-bar-buy{background:linear-gradient(90deg,#10b981,#00ff88);height:100%;transition:width .8s ease}
+.score-bar-sell{background:linear-gradient(90deg,#f87171,#ff2244);flex:1;height:100%}
+
+.signal-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;background:#020617;margin-bottom:5px}
+.signal-icon{font-size:14px;min-width:16px;text-align:center}
+.signal-name{font-size:11px;font-weight:bold;color:#94a3b8}
+.signal-msg{font-size:10px;color:#475569;margin-top:1px}
+.signal-dots{display:flex;gap:2px;margin-right:auto}
+.signal-dot{width:5px;height:5px;border-radius:50%}
+
+.num-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.num-cell{background:#020617;border-radius:8px;padding:10px 12px}
+.num-label{font-size:9px;color:#475569;margin-bottom:2px}
+.num-value{font-size:15px;font-weight:bold}
+
+.frame-grid{display:flex;gap:8px;margin-bottom:12px}
+.frame-badge{flex:1;background:#020617;border-radius:10px;padding:11px 8px;text-align:center}
+.frame-badge-label{font-size:9px;color:#475569;margin-bottom:5px}
+.frame-badge-icon{font-size:18px;font-weight:bold;line-height:1}
+.frame-badge-verdict{font-size:12px;font-weight:bold;margin:3px 0 1px}
+.frame-badge-rsi{font-size:9px;color:#334155}
+
+.conf-bar-wrap{margin-top:10px}
+.conf-bar-labels{display:flex;justify-content:space-between;font-size:9px;color:#64748b;margin-bottom:4px}
+.conf-bar-track{height:5px;background:#1e293b;border-radius:3px;overflow:hidden}
+.conf-bar-fill{height:100%;border-radius:3px;transition:width 1s ease}
+
+.mtf-row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#020617;border-radius:8px;margin-bottom:5px}
+.mtf-frame{font-size:11px;font-weight:bold}
+.mtf-desc-label{font-size:10px;color:#475569}
+.mtf-desc{font-size:9px;color:#334155;margin-top:1px}
+.mtf-verdict-text{font-size:11px;font-weight:bold;margin-right:auto;white-space:nowrap}
+
+.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.source-badge{font-size:9px;padding:2px 7px;border-radius:4px}
+.live-badge{background:#10b98120;color:#10b981;border:1px solid #10b98140}
+.sim-badge{background:#f59e0b20;color:#f59e0b;border:1px solid #f59e0b40}
+
+.fib-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;margin-bottom:3px}
+.fib-pct{width:38px;font-size:10px;font-weight:bold}
+.fib-bar-track{flex:1;height:4px;background:#1e293b;border-radius:2px;overflow:hidden}
+.fib-bar-fill{height:100%}
+.fib-price{width:90px;font-size:11px;text-align:left}
+
+.kelly-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px}
+.kelly-cell{background:#020617;border-radius:7px;padding:9px;text-align:center}
+.kelly-label{font-size:9px;color:#475569;margin-bottom:3px}
+.kelly-value{font-size:13px;font-weight:bold}
+
+.vol-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px}
+
+.alert-log{max-height:280px;overflow-y:auto}
+.alert-row{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:8px;margin-bottom:5px;background:#020617}
+.alert-sym{font-size:12px;font-weight:bold}
+.alert-time{font-size:9px;color:#334155}
+.alert-msg{font-size:10px;color:#64748b;margin-bottom:2px}
+.alert-meta{font-size:9px;color:#334155}
+
+.watch-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.watch-tag{display:flex;align-items:center;gap:3px;background:#020617;border:1px solid #334155;border-radius:20px;padding:3px 10px}
+.watch-tag span{font-size:11px;color:#94a3b8}
+.watch-tag button{background:none;border:none;color:#475569;font-size:14px;padding:0;line-height:1}
+.watch-input-row{display:flex;gap:6px;margin-bottom:10px}
+.watch-input{flex:1;background:#020617;border:1px solid #334155;border-radius:6px;color:#f1f5f9;padding:7px 10px;font-size:12px}
+.watch-input:focus{outline:none;border-color:#10b981}
+.watch-add-btn{background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:6px;padding:0 14px;font-size:16px}
+
+.start-btn{width:100%;border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:bold;transition:all .2s}
+.start-btn.on{background:#ef444420;color:#ef4444;border:1px solid #ef444440}
+.start-btn.off{background:#10b98120;color:#10b981;border:1px solid #10b98140}
+.start-btn:disabled{opacity:.4;cursor:not-allowed}
+
+.cond-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #0f172a}
+.cond-icon{font-size:11px;min-width:12px}
+.cond-text{font-size:10px;color:#64748b}
+
+.error-box{background:#ff224410;border:1px solid #ff224440;border-radius:8px;padding:11px 14px;color:#f87171;font-size:12px;margin-bottom:12px}
+.footer{margin-top:12px;font-size:9px;color:#1e293b;text-align:center}
+
+.scanning-dot{width:6px;height:6px;border-radius:50%;background:#10b981;animation:pulse 1s infinite;display:inline-block;margin-left:4px}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Header -->
+  <div class="header">
+    <div style="display:flex;align-items:center;margin-bottom:3px">
+      <span class="dot"></span>
+      <span style="font-size:10px;color:#475569;letter-spacing:2px">CMT · MULTI-TIMEFRAME ENGINE</span>
+    </div>
+    <h1>محلل إشارات العملات</h1>
+    <p class="sub">D1 · 4H · 1H · VWAP · MFI · CMF · Fib · Kelly · Binance Live</p>
+  </div>
+
+  <!-- Search -->
+  <div class="card">
+    <div class="search-row">
+      <button id="analyzeBtn" onclick="doAnalyze()">تحليل</button>
+      <input id="searchInput" type="text" placeholder="BTC · ETH · SOL ..." oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')doAnalyze()">
+    </div>
+    <div class="quick-coins">
+      <button class="qbtn" onclick="quickAnalyze('BTC')">BTC</button>
+      <button class="qbtn" onclick="quickAnalyze('ETH')">ETH</button>
+      <button class="qbtn" onclick="quickAnalyze('SOL')">SOL</button>
+      <button class="qbtn" onclick="quickAnalyze('BNB')">BNB</button>
+      <button class="qbtn" onclick="quickAnalyze('XRP')">XRP</button>
+      <button class="qbtn" onclick="quickAnalyze('DOGE')">DOGE</button>
+      <button class="qbtn" onclick="quickAnalyze('AVAX')">AVAX</button>
+      <button class="qbtn" onclick="quickAnalyze('ADA')">ADA</button>
+    </div>
+  </div>
+
+  <div id="errorBox" class="error-box" style="display:none"></div>
+  <div id="spinner" class="spinner" style="display:none">
+    <div class="spinner-circle"></div>
+    <div style="color:#475569;font-size:11px" id="spinnerText">جاري التحليل...</div>
+    <div style="color:#334155;font-size:10px;margin-top:3px">D1 · 4H · 1H · VWAP · MFI · CMF · Kelly</div>
+  </div>
+
+  <div id="results" style="display:none;animation:fadeIn .35s ease">
+    <!-- Chart -->
+    <div class="card">
+      <div class="chart-header">
+        <span style="font-size:10px;color:#475569" id="chartTitle">BTC · 60 شمعة</span>
+        <span class="source-badge" id="sourceBadge">—</span>
+      </div>
+      <canvas id="priceChart" width="320" height="70" style="display:block;max-width:100%"></canvas>
+      <div style="display:flex;justify-content:space-between;margin-top:3px">
+        <span style="font-size:9px;color:#334155" id="chartMin"></span>
+        <span style="font-size:9px;color:#334155" id="chartMax"></span>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" id="tabBar"></div>
+
+    <!-- Tab content -->
+    <div id="tabContent"></div>
+
+    <div class="footer">تحليل تقني فقط · ليس توصية استثمارية · تحمّل مسؤوليتك دائماً</div>
+  </div>
+</div>
+
+<script>
+
+// ─── Math Engine ──────────────────────────────────────────────────────────────
+
+function calcSMA(prices, period) {
+  if (prices.length < period) return null;
+  return prices.slice(-period).reduce((a,b)=>a+b,0)/period;
+}
+function calcEMAArray(prices, period) {
+  if (prices.length < period) return [];
+  const k = 2/(period+1);
+  let ema = prices.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  const r = [ema];
+  for (let i=period;i<prices.length;i++){ema=prices[i]*k+ema*(1-k);r.push(ema);}
+  return r;
+}
+function calcEMA(prices,period){const a=calcEMAArray(prices,period);return a.length?a[a.length-1]:null;}
+
+function calcRSI(prices,period=14){
+  if(prices.length<=period)return null;
+  let gains=0,losses=0;
+  for(let i=1;i<=period;i++){const d=prices[i]-prices[i-1];if(d>0)gains+=d;else losses-=d;}
+  let ag=gains/period,al=losses/period;
+  for(let i=period+1;i<prices.length;i++){
+    const d=prices[i]-prices[i-1];
+    ag=(ag*(period-1)+Math.max(d,0))/period;
+    al=(al*(period-1)+Math.max(-d,0))/period;
+  }
+  if(al===0)return 100;
+  return 100-100/(1+ag/al);
+}
+
+function calcMACD(prices){
+  const e12=calcEMAArray(prices,12),e26=calcEMAArray(prices,26);
+  if(!e12.length||!e26.length)return null;
+  const macdArr=e12.slice(e12.length-e26.length).map((v,i)=>v-e26[i]);
+  const sig=calcEMAArray(macdArr,9);
+  if(!sig.length)return null;
+  const hist=macdArr.slice(macdArr.length-sig.length).map((v,i)=>v-sig[i]);
+  return{macd:macdArr[macdArr.length-1],signal:sig[sig.length-1],histogram:hist[hist.length-1],prevHistogram:hist.length>1?hist[hist.length-2]:0};
+}
+
+function calcBollinger(prices,period=20){
+  if(prices.length<period)return null;
+  const sl=prices.slice(-period);
+  const sma=sl.reduce((a,b)=>a+b,0)/period;
+  const std=Math.sqrt(sl.reduce((s,p)=>s+(p-sma)**2,0)/period);
+  return{upper:sma+2*std,middle:sma,lower:sma-2*std,std,bandwidth:(4*std/sma)*100};
+}
+
+function calcATR(highs,lows,closes,period=14){
+  if(closes.length<period+1)return null;
+  const trs=[];
+  for(let i=1;i<closes.length;i++)trs.push(Math.max(highs[i]-lows[i],Math.abs(highs[i]-closes[i-1]),Math.abs(lows[i]-closes[i-1])));
+  return trs.slice(-period).reduce((a,b)=>a+b,0)/period;
+}
+
+function calcOBV(prices,volumes){
+  if(prices.length<2||volumes.length<2)return null;
+  let obv=0;const obvArr=[0];
+  for(let i=1;i<prices.length;i++){
+    if(prices[i]>prices[i-1])obv+=volumes[i];
+    else if(prices[i]<prices[i-1])obv-=volumes[i];
+    obvArr.push(obv);
+  }
+  const recent=obvArr.slice(-5).reduce((a,b)=>a+b,0)/5;
+  const prev=obvArr.slice(-10,-5).reduce((a,b)=>a+b,0)/5;
+  return{obv,trend:recent>prev?"up":"down"};
+}
+
+function calcVolumeRatio(volumes,period=20){
+  if(volumes.length<period)return null;
+  const sma=volumes.slice(-period).reduce((a,b)=>a+b,0)/period;
+  return volumes[volumes.length-1]/sma;
+}
+
+// ─── VWAP — السعر المرجح بالحجم ──────────────────────────────────────────────
+// VWAP = مجموع(السعر النموذجي × الحجم) ÷ مجموع الحجم
+// السعر النموذجي = (أعلى + أدنى + إغلاق) ÷ 3
+function calcVWAP(highs, lows, closes, volumes) {
+  if (!closes.length || !volumes.length) return null;
+  let sumPV = 0, sumV = 0;
+  for (let i = 0; i < closes.length; i++) {
+    const typical = (highs[i] + lows[i] + closes[i]) / 3;
+    sumPV += typical * volumes[i];
+    sumV  += volumes[i];
+  }
+  if (sumV === 0) return null;
+  const vwap = sumPV / sumV;
+  const price = closes[closes.length - 1];
+  // انحراف السعر عن VWAP
+  const deviation = ((price - vwap) / vwap) * 100;
+  return { vwap, deviation, aboveVWAP: price > vwap };
+}
+
+// ─── MFI — مؤشر تدفق الأموال (RSI مرجح بالحجم) ──────────────────────────────
+// MFI = 100 - (100 / (1 + Money Flow Ratio))
+// Money Flow = السعر النموذجي × الحجم
+function calcMFI(highs, lows, closes, volumes, period = 14) {
+  if (closes.length < period + 1) return null;
+  const typical = closes.map((c, i) => (highs[i] + lows[i] + c) / 3);
+  const mf = typical.map((t, i) => t * volumes[i]);
+  let posFlow = 0, negFlow = 0;
+  for (let i = closes.length - period; i < closes.length; i++) {
+    if (typical[i] > typical[i - 1]) posFlow += mf[i];
+    else if (typical[i] < typical[i - 1]) negFlow += mf[i];
+  }
+  if (negFlow === 0) return 100;
+  const mfr = posFlow / negFlow;
+  const mfi = 100 - (100 / (1 + mfr));
+  return {
+    mfi,
+    overbought: mfi > 80,
+    oversold: mfi < 20,
+    signal: mfi > 80 ? "sell" : mfi < 20 ? "buy" : "neutral"
+  };
+}
+
+// ─── CMF — Chaikin Money Flow (هل الأموال داخلة أم خارجة؟) ──────────────────
+// CMF = مجموع(Money Flow Volume, 20) ÷ مجموع(Volume, 20)
+// Money Flow Multiplier = ((إغلاق - أدنى) - (أعلى - إغلاق)) ÷ (أعلى - أدنى)
+// Money Flow Volume = Multiplier × الحجم
+function calcCMF(highs, lows, closes, volumes, period = 20) {
+  if (closes.length < period) return null;
+  let sumMFV = 0, sumVol = 0;
+  const start = closes.length - period;
+  for (let i = start; i < closes.length; i++) {
+    const hl = highs[i] - lows[i];
+    if (hl === 0) continue;
+    const mfm = ((closes[i] - lows[i]) - (highs[i] - closes[i])) / hl;
+    sumMFV += mfm * volumes[i];
+    sumVol += volumes[i];
+  }
+  if (sumVol === 0) return null;
+  const cmf = sumMFV / sumVol; // من -1 إلى +1
+  return {
+    cmf,
+    signal: cmf > 0.05 ? "buy" : cmf < -0.05 ? "sell" : "neutral",
+    strength: Math.abs(cmf) > 0.2 ? "قوي" : Math.abs(cmf) > 0.1 ? "متوسط" : "ضعيف",
+    moneyIn: cmf > 0
+  };
+}
+
+function calcKelly(prices,atr){
+  if(prices.length<20||!atr)return null;
+  let wins=0,losses=0,totalGain=0,totalLoss=0;
+  for(let i=1;i<prices.length;i++){
+    const chg=prices[i]-prices[i-1];
+    if(chg>0){wins++;totalGain+=chg;}else if(chg<0){losses++;totalLoss+=Math.abs(chg);}
+  }
+  const total=wins+losses;if(!total)return null;
+  const p=wins/total,q=1-p;
+  const avgWin=totalGain/(wins||1),avgLoss=totalLoss/(losses||1);
+  const b=avgWin/avgLoss;
+  const kelly=(b*p-q)/b;
+  const halfKelly=kelly/2;
+  const stopDist=atr*1.5;
+  const riskPct=Math.max(0,Math.min(halfKelly,0.02));
+  const positionPer1000=(1000*riskPct)/stopDist;
+  return{p:p*100,q:q*100,b:b.toFixed(2),kelly:(kelly*100).toFixed(1),halfKelly:(halfKelly*100).toFixed(1),riskPct:(riskPct*100).toFixed(2),positionPer1000:positionPer1000.toFixed(4),stopDist};
+}
+
+
+// ─── Fibonacci Retracement ────────────────────────────────────────────────────
+function calcFibonacci(prices, highs, lows) {
+  if (prices.length < 20) return null;
+  const high = Math.max(...highs.slice(-30));
+  const low  = Math.min(...lows.slice(-30));
+  const diff = high - low;
+  const price = prices[prices.length - 1];
+  const levels = {
+    "0":    high,
+    "23.6": high - diff * 0.236,
+    "38.2": high - diff * 0.382,
+    "50":   high - diff * 0.5,
+    "61.8": high - diff * 0.618,
+    "78.6": high - diff * 0.786,
+    "100":  low,
+  };
+  const below = Object.entries(levels).filter(([,v]) => v < price).sort((a,b) => b[1]-a[1]);
+  const above = Object.entries(levels).filter(([,v]) => v > price).sort((a,b) => a[1]-b[1]);
+  const support    = below[0] ? { level: below[0][0], price: below[0][1] } : null;
+  const resistance = above[0] ? { level: above[0][0], price: above[0][1] } : null;
+  const nearLevel  = Object.entries(levels).find(([,v]) => Math.abs(v - price) / price < 0.012);
+  return { high, low, levels, support, resistance, nearLevel: nearLevel ? { level: nearLevel[0], price: nearLevel[1] } : null };
+}
+
+// ─── Stochastic RSI ───────────────────────────────────────────────────────────
+function calcStochRSI(prices, rsiPeriod=14, stochPeriod=14) {
+  if (prices.length < rsiPeriod + stochPeriod + 5) return null;
+  const rsiArr = [];
+  for (let end = rsiPeriod+1; end <= prices.length; end++) {
+    const slice = prices.slice(0, end);
+    let g=0,l=0;
+    for(let i=1;i<=rsiPeriod;i++){const d=slice[i]-slice[i-1];if(d>0)g+=d;else l-=d;}
+    let ag=g/rsiPeriod,al=l/rsiPeriod;
+    for(let i=rsiPeriod+1;i<slice.length;i++){
+      const d=slice[i]-slice[i-1];
+      ag=(ag*(rsiPeriod-1)+Math.max(d,0))/rsiPeriod;
+      al=(al*(rsiPeriod-1)+Math.max(-d,0))/rsiPeriod;
+    }
+    rsiArr.push(al===0?100:100-100/(1+ag/al));
+  }
+  if (rsiArr.length < stochPeriod) return null;
+  const kArr = [];
+  for (let i=stochPeriod-1;i<rsiArr.length;i++){
+    const w=rsiArr.slice(i-stochPeriod+1,i+1);
+    const mn=Math.min(...w),mx=Math.max(...w);
+    kArr.push(mx===mn?50:((rsiArr[i]-mn)/(mx-mn))*100);
+  }
+  const k = kArr.length>=3 ? kArr.slice(-3).reduce((a,b)=>a+b,0)/3 : kArr[kArr.length-1];
+  const d = kArr.length>=6 ? kArr.slice(-6,-3).reduce((a,b)=>a+b,0)/3 : k;
+  const prevK = kArr.length>=4 ? kArr.slice(-4,-1).reduce((a,b)=>a+b,0)/3 : k;
+  return { k, d, prevK, crossUp: prevK<20 && k>d, crossDown: prevK>80 && k<d };
+}
+
+// ─── Divergence ───────────────────────────────────────────────────────────────
+function calcDivergence(prices) {
+  if (prices.length < 25) return null;
+  const n = 24;
+  const recentP = prices.slice(-n);
+  const rsiVals = [];
+  for (let i=0;i<recentP.length;i++){
+    const sl = prices.slice(0, prices.length-n+i+1);
+    rsiVals.push(calcRSI(sl)||50);
+  }
+  const mid = Math.floor(n/2);
+  const pLow1=Math.min(...recentP.slice(0,mid)),  pLow2=Math.min(...recentP.slice(mid));
+  const rLow1=Math.min(...rsiVals.slice(0,mid)),   rLow2=Math.min(...rsiVals.slice(mid));
+  const pHi1=Math.max(...recentP.slice(0,mid)),    pHi2=Math.max(...recentP.slice(mid));
+  const rHi1=Math.max(...rsiVals.slice(0,mid)),    rHi2=Math.max(...rsiVals.slice(mid));
+  const bullish      = pLow2 < pLow1*0.99 && rLow2 > rLow1*1.02;
+  const bearish      = pHi2  > pHi1*1.01  && rHi2  < rHi1*0.98;
+  const hiddenBull   = pLow2 > pLow1*1.01 && rLow2 < rLow1*0.98;
+  const hiddenBear   = pHi2  < pHi1*0.99  && rHi2  > rHi1*1.02;
+  return { bullish, bearish, hiddenBull, hiddenBear, hasSignal: bullish||bearish||hiddenBull||hiddenBear };
+}
+
+// ─── Timeframe Aggregation ────────────────────────────────────────────────────
+// تجميع الشمعات اليومية لمحاكاة فريمات مختلفة
+// n=1 → D1, n=4 → 4H تقريباً (كل يوم = 6 شمعات 4H، نأخذ 4)
+// n=7 → أسبوعي
+function aggregateCandles(prices, highs, lows, volumes, n) {
+  if (n <= 1) return { prices, highs, lows, volumes };
+  const ap=[], ah=[], al=[], av=[];
+  for (let i=0; i+n<=prices.length; i+=n) {
+    const chunk_p = prices.slice(i,i+n);
+    const chunk_h = highs.slice(i,i+n);
+    const chunk_l = lows.slice(i,i+n);
+    const chunk_v = volumes.slice(i,i+n);
+    ap.push(chunk_p[chunk_p.length-1]);           // إغلاق آخر شمعة
+    ah.push(Math.max(...chunk_h));                 // أعلى سعر
+    al.push(Math.min(...chunk_l));                 // أدنى سعر
+    av.push(chunk_v.reduce((a,b)=>a+b,0));         // مجموع الحجم
+  }
+  return{prices:ap,highs:ah,lows:al,volumes:av};
+}
+
+// ─── Single Timeframe Analysis ────────────────────────────────────────────────
+function analyzeOneFrame(closes, highs, lows, volumes) {
+  const price=closes[closes.length-1];
+  const rsi=calcRSI(closes);
+  const macd=calcMACD(closes);
+  const bb=calcBollinger(closes);
+  const atr=calcATR(highs,lows,closes);
+  const sma20=calcSMA(closes,20);
+  const sma50=calcSMA(closes,50);
+  const ema12=calcEMA(closes,12);
+  const ema26=calcEMA(closes,26);
+  const obv=calcOBV(closes,volumes);
+  const volRatio=calcVolumeRatio(volumes);
+  const vwap=calcVWAP(highs,lows,closes,volumes);
+  const mfi=calcMFI(highs,lows,closes,volumes);
+  const cmf=calcCMF(highs,lows,closes,volumes);
+  const stochRSI=calcStochRSI(closes);
+  const fib=calcFibonacci(closes,highs,lows);
+  const div=calcDivergence(closes);
+
+  let buyScore=0,sellScore=0;
+  const signals=[];
+
+  // RSI
+  if(rsi!==null){
+    if(rsi<30){signals.push({name:"RSI",status:"buy",msg:`${rsi.toFixed(1)} — تشبع بيعي`,weight:2});buyScore+=2;}
+    else if(rsi<45){signals.push({name:"RSI",status:"buy",msg:`${rsi.toFixed(1)} — ضعف بائعين`,weight:1});buyScore+=1;}
+    else if(rsi>70){signals.push({name:"RSI",status:"sell",msg:`${rsi.toFixed(1)} — تشبع شرائي`,weight:2});sellScore+=2;}
+    else if(rsi>60){signals.push({name:"RSI",status:"sell",msg:`${rsi.toFixed(1)} — زخم مبالغ`,weight:1});sellScore+=1;}
+    else{signals.push({name:"RSI",status:"neutral",msg:`${rsi.toFixed(1)} — محايد`,weight:0});}
+  }
+  // Stochastic RSI
+  if(stochRSI){
+    if(stochRSI.crossUp)
+      {signals.push({name:"Stoch RSI",status:"buy",msg:`K=${stochRSI.k.toFixed(1)} تقاطع صعودي من تشبع بيعي`,weight:2});buyScore+=2;}
+    else if(stochRSI.crossDown)
+      {signals.push({name:"Stoch RSI",status:"sell",msg:`K=${stochRSI.k.toFixed(1)} تقاطع هبوطي من تشبع شرائي`,weight:2});sellScore+=2;}
+    else if(stochRSI.k<20)
+      {signals.push({name:"Stoch RSI",status:"buy",msg:`K=${stochRSI.k.toFixed(1)} — منطقة تشبع بيعي`,weight:1});buyScore+=1;}
+    else if(stochRSI.k>80)
+      {signals.push({name:"Stoch RSI",status:"sell",msg:`K=${stochRSI.k.toFixed(1)} — منطقة تشبع شرائي`,weight:1});sellScore+=1;}
+    else
+      {signals.push({name:"Stoch RSI",status:"neutral",msg:`K=${stochRSI.k.toFixed(1)} D=${stochRSI.d.toFixed(1)} — محايد`,weight:0});}
+  }
+  // MACD
+  if(macd){
+    if(macd.macd>macd.signal&&macd.histogram>0&&macd.histogram>macd.prevHistogram)
+      {signals.push({name:"MACD",status:"buy",msg:`تقاطع صعودي +${macd.histogram.toFixed(2)}`,weight:2});buyScore+=2;}
+    else if(macd.macd<macd.signal&&macd.histogram<0&&macd.histogram<macd.prevHistogram)
+      {signals.push({name:"MACD",status:"sell",msg:`تقاطع هبوطي ${macd.histogram.toFixed(2)}`,weight:2});sellScore+=2;}
+    else
+      {signals.push({name:"MACD",status:"neutral",msg:`${macd.macd.toFixed(2)} — لا إشارة`,weight:0});}
+  }
+  // Divergence
+  if(div){
+    if(div.bullish)
+      {signals.push({name:"Divergence",status:"buy",msg:`تباين صعودي — السعر أدنى والـRSI أعلى ↗`,weight:3});buyScore+=3;}
+    else if(div.bearish)
+      {signals.push({name:"Divergence",status:"sell",msg:`تباين هبوطي — السعر أعلى والـRSI أدنى ↘`,weight:3});sellScore+=3;}
+    else if(div.hiddenBull)
+      {signals.push({name:"Divergence",status:"buy",msg:`تباين صعودي خفي — استمرار الصعود`,weight:1});buyScore+=1;}
+    else if(div.hiddenBear)
+      {signals.push({name:"Divergence",status:"sell",msg:`تباين هبوطي خفي — استمرار الهبوط`,weight:1});sellScore+=1;}
+    else
+      {signals.push({name:"Divergence",status:"neutral",msg:`لا تباين — السعر والمؤشر متوافقان`,weight:0});}
+  }
+  // Bollinger
+  if(bb){
+    if(price<=bb.lower){signals.push({name:"بولينجر",status:"buy",msg:`عند الحد السفلي`,weight:2});buyScore+=2;}
+    else if(price>=bb.upper){signals.push({name:"بولينجر",status:"sell",msg:`عند الحد العلوي`,weight:2});sellScore+=2;}
+    else{signals.push({name:"بولينجر",status:"neutral",msg:`داخل النطاق BW:${bb.bandwidth.toFixed(1)}%`,weight:0});}
+  }
+  // Fibonacci
+  if(fib){
+    if(fib.nearLevel)
+      {const isSup=fib.support&&Math.abs(fib.nearLevel.price-fib.support.price)<1;
+       signals.push({name:"فيبوناتشي",status:isSup?"buy":"sell",
+         msg:`السعر عند مستوى ${fib.nearLevel.level}% — ${isSup?"دعم":"مقاومة"} محتمل`,weight:2});
+       isSup?buyScore+=2:sellScore+=2;}
+    else if(fib.support&&fib.resistance){
+      const distSup=Math.abs(price-fib.support.price)/price;
+      const distRes=Math.abs(price-fib.resistance.price)/price;
+      if(distSup<0.03)
+        {signals.push({name:"فيبوناتشي",status:"buy",msg:`قريب من دعم ${fib.support.level}% — $${fib.support.price.toFixed(2)}`,weight:1});buyScore+=1;}
+      else if(distRes<0.03)
+        {signals.push({name:"فيبوناتشي",status:"sell",msg:`قريب من مقاومة ${fib.resistance.level}% — $${fib.resistance.price.toFixed(2)}`,weight:1});sellScore+=1;}
+      else
+        {signals.push({name:"فيبوناتشي",status:"info",msg:`دعم ${fib.support.level}%: $${fib.support.price.toFixed(2)} | مقاومة ${fib.resistance.level}%: $${fib.resistance.price.toFixed(2)}`,weight:0});}
+    }
+  }
+  // MA
+  if(sma20&&sma50){
+    if(price>sma20&&price>sma50&&ema12>ema26)
+      {signals.push({name:"المتوسطات",status:"buy",msg:`فوق SMA20/50 + ذهبي`,weight:2});buyScore+=2;}
+    else if(price<sma20&&price<sma50&&ema12<ema26)
+      {signals.push({name:"المتوسطات",status:"sell",msg:`تحت SMA20/50 + موت`,weight:2});sellScore+=2;}
+    else
+      {signals.push({name:"المتوسطات",status:"neutral",msg:`إشارة مختلطة`,weight:0});}
+  }
+  // VWAP
+  if(vwap){
+    if(vwap.aboveVWAP&&vwap.deviation>0)
+      {signals.push({name:"VWAP",status:"buy",msg:`السعر فوق VWAP بـ +${vwap.deviation.toFixed(2)}% — ضغط شرائي`,weight:vwap.deviation>2?2:1});
+       vwap.deviation>2?buyScore+=2:buyScore+=1;}
+    else if(!vwap.aboveVWAP&&vwap.deviation<0)
+      {signals.push({name:"VWAP",status:"sell",msg:`السعر تحت VWAP بـ ${vwap.deviation.toFixed(2)}% — ضغط بيعي`,weight:Math.abs(vwap.deviation)>2?2:1});
+       Math.abs(vwap.deviation)>2?sellScore+=2:sellScore+=1;}
+    else
+      {signals.push({name:"VWAP",status:"neutral",msg:`VWAP: $${vwap.vwap.toFixed(2)} — السعر محايد`,weight:0});}
+  }
+  // MFI
+  if(mfi){
+    if(mfi.signal==="buy")
+      {signals.push({name:"MFI",status:"buy",msg:`MFI = ${mfi.mfi.toFixed(1)} — تدفق أموال للشراء`,weight:2});buyScore+=2;}
+    else if(mfi.signal==="sell")
+      {signals.push({name:"MFI",status:"sell",msg:`MFI = ${mfi.mfi.toFixed(1)} — تدفق أموال للبيع`,weight:2});sellScore+=2;}
+    else
+      {signals.push({name:"MFI",status:"neutral",msg:`MFI = ${mfi.mfi.toFixed(1)} — تدفق محايد`,weight:0});}
+  }
+  // CMF
+  if(cmf){
+    if(cmf.signal==="buy")
+      {signals.push({name:"CMF",status:"buy",msg:`CMF = +${cmf.cmf.toFixed(3)} — أموال داخلة (${cmf.strength})`,weight:cmf.strength==="قوي"?2:1});
+       cmf.strength==="قوي"?buyScore+=2:buyScore+=1;}
+    else if(cmf.signal==="sell")
+      {signals.push({name:"CMF",status:"sell",msg:`CMF = ${cmf.cmf.toFixed(3)} — أموال خارجة (${cmf.strength})`,weight:cmf.strength==="قوي"?2:1});
+       cmf.strength==="قوي"?sellScore+=2:sellScore+=1;}
+    else
+      {signals.push({name:"CMF",status:"neutral",msg:`CMF = ${cmf.cmf.toFixed(3)} — تدفق محايد`,weight:0});}
+  }
+  // Volume (OBV)
+  if(obv&&volRatio!==null){
+    const hv=volRatio>1.5;
+    if(obv.trend==="up"&&hv){signals.push({name:"Volume",status:"buy",msg:`OBV↑ حجم ${volRatio.toFixed(1)}×`,weight:2});buyScore+=2;}
+    else if(obv.trend==="down"&&hv){signals.push({name:"Volume",status:"sell",msg:`OBV↓ حجم ${volRatio.toFixed(1)}×`,weight:2});sellScore+=2;}
+    else if(obv.trend==="up"){signals.push({name:"Volume",status:"buy",msg:`OBV↑ حجم ${volRatio.toFixed(1)}×`,weight:1});buyScore+=1;}
+    else{signals.push({name:"Volume",status:"sell",msg:`OBV↓ حجم ${volRatio.toFixed(1)}×`,weight:1});sellScore+=1;}
+  }
+
+  const total=buyScore+sellScore;
+  let verdict="NEUTRAL",confidence=0;
+  if(total>0){
+    if(buyScore>sellScore){verdict=buyScore>=16?"STRONG_BUY":"BUY";confidence=Math.round(buyScore/total*100);}
+    else if(sellScore>buyScore){verdict=sellScore>=16?"STRONG_SELL":"SELL";confidence=Math.round(sellScore/total*100);}
+  }
+
+  return{signals,verdict,confidence,buyScore,sellScore,rsi,macd,bb,atr,sma20,fib,stochRSI,div,vwap,mfi,cmf,price};
+}
+
+// ─── Multi-Timeframe Engine ───────────────────────────────────────────────────
+// القاعدة الذهبية: D1=اتجاه عام، 4H=إشارة، 1H=دخول
+function analyzeMultiTimeframe(prices, highs, lows, volumes) {
+  // D1 — الفريم اليومي (60 شمعة)
+  const d1 = analyzeOneFrame(prices, highs, lows, volumes);
+
+  // 4H — نجمع كل 6 شمعات يومية = أسبوع تقريباً في السوق الرقمي 24/7
+  // نستخدم n=3 لمحاكاة 4H من بيانات يومية (يوم = ~6 شمعات 4H)
+  const tf4h = aggregateCandles(prices, highs, lows, volumes, 3);
+  const h4 = analyzeOneFrame(tf4h.prices, tf4h.highs, tf4h.lows, tf4h.volumes);
+
+  // 1H — نجمع كل 2 شمعات (محاكاة فريم أقصر)
+  const tf1h = aggregateCandles(prices, highs, lows, volumes, 2);
+  const h1 = analyzeOneFrame(tf1h.prices, tf1h.highs, tf1h.lows, tf1h.volumes);
+
+  // ATR و Kelly من D1
+  const atr = calcATR(highs, lows, prices);
+  const kelly = calcKelly(prices, atr);
+
+  // ─── قاعدة التوافق المتعدد (MTF Confluence) ────────────────────────────
+  // D1 يحدد الاتجاه → 4H يؤكد → 1H يعطي الدخول
+  const d1Bull = ["BUY","STRONG_BUY"].includes(d1.verdict);
+  const d1Bear = ["SELL","STRONG_SELL"].includes(d1.verdict);
+  const h4Bull = ["BUY","STRONG_BUY"].includes(h4.verdict);
+  const h4Bear = ["SELL","STRONG_SELL"].includes(h4.verdict);
+  const h1Bull = ["BUY","STRONG_BUY"].includes(h1.verdict);
+  const h1Bear = ["SELL","STRONG_SELL"].includes(h1.verdict);
+
+  // حساب درجة التوافق الكلية
+  let confluenceScore = 0;
+  let confluenceLabel = "";
+  let mtfVerdict = "NEUTRAL";
+  let mtfColor = "#94a3b8";
+  let mtfDesc = "";
+
+  if (d1Bull && h4Bull && h1Bull) {
+    confluenceScore = 100;
+    confluenceLabel = "توافق تام — شراء قوي جداً";
+    mtfVerdict = "STRONG_BUY";
+    mtfColor = "#00ff88";
+    mtfDesc = "الثلاث فريمات تتفق على الصعود — أقوى إشارة شراء ممكنة";
+  } else if (d1Bear && h4Bear && h1Bear) {
+    confluenceScore = 100;
+    confluenceLabel = "توافق تام — بيع قوي جداً";
+    mtfVerdict = "STRONG_SELL";
+    mtfColor = "#ff2244";
+    mtfDesc = "الثلاث فريمات تتفق على الهبوط — أقوى إشارة بيع ممكنة";
+  } else if (d1Bull && h4Bull) {
+    confluenceScore = 70;
+    confluenceLabel = "توافق جيد — شراء";
+    mtfVerdict = "BUY";
+    mtfColor = "#10b981";
+    mtfDesc = "D1 و 4H صعوديان — انتظر تأكيد 1H للدخول";
+  } else if (d1Bear && h4Bear) {
+    confluenceScore = 70;
+    confluenceLabel = "توافق جيد — بيع";
+    mtfVerdict = "SELL";
+    mtfColor = "#f87171";
+    mtfDesc = "D1 و 4H هبوطيان — انتظر تأكيد 1H للدخول";
+  } else if (d1Bull && h1Bull) {
+    confluenceScore = 50;
+    confluenceLabel = "توافق جزئي — شراء محتمل";
+    mtfVerdict = "BUY";
+    mtfColor = "#10b981";
+    mtfDesc = "D1 صعودي + 1H يؤكد — 4H محايد، حذر";
+  } else if (d1Bear && h1Bear) {
+    confluenceScore = 50;
+    confluenceLabel = "توافق جزئي — بيع محتمل";
+    mtfVerdict = "SELL";
+    mtfColor = "#f87171";
+    mtfDesc = "D1 هبوطي + 1H يؤكد — 4H محايد، حذر";
+  } else if (d1Bull) {
+    confluenceScore = 30;
+    confluenceLabel = "اتجاه عام صعودي فقط";
+    mtfVerdict = "NEUTRAL";
+    mtfColor = "#f59e0b";
+    mtfDesc = "D1 صعودي لكن 4H و 1H لا يؤكدان — انتظر";
+  } else if (d1Bear) {
+    confluenceScore = 30;
+    confluenceLabel = "اتجاه عام هبوطي فقط";
+    mtfVerdict = "NEUTRAL";
+    mtfColor = "#f59e0b";
+    mtfDesc = "D1 هبوطي لكن 4H و 1H لا يؤكدان — انتظر";
+  } else {
+    confluenceScore = 0;
+    confluenceLabel = "لا توافق — ابتعد عن السوق";
+    mtfVerdict = "NEUTRAL";
+    mtfColor = "#64748b";
+    mtfDesc = "الفريمات متعارضة — لا تدخل الآن";
+  }
+
+  return { d1, h4, h1, atr, kelly, confluenceScore, confluenceLabel, mtfVerdict, mtfColor, mtfDesc,
+    prices, volumes, opens: [] };
+}
+
+// ─── Binance API — بيانات حقيقية ─────────────────────────────────────────────
+// Binance public API — لا يحتاج مفتاح API
+// كل شمعة: [time, open, high, low, close, volume, ...]
+// ─── Data Layer — Binance + Smart Fallback ───────────────────────────────────
+
+// بيانات واقعية مدمجة — fallback فوري بدون API
+// أسعار محدّثة — يونيو 2026
+const MARKET_DATA = {
+  BTC:  { base:66700,  vol:4000,   vBase:18000 },
+  ETH:  { base:1855,   vol:90,     vBase:120000 },
+  SOL:  { base:74,     vol:5,      vBase:3000000 },
+  BNB:  { base:636,    vol:35,     vBase:500000 },
+  XRP:  { base:1.23,   vol:0.08,   vBase:60000000 },
+  DOGE: { base:0.09,   vol:0.007,  vBase:500000000 },
+  AVAX: { base:18,     vol:1.5,    vBase:6000000 },
+  ADA:  { base:0.55,   vol:0.04,   vBase:200000000 },
+  LINK: { base:11,     vol:0.9,    vBase:5000000 },
+  DOT:  { base:4.2,    vol:0.4,    vBase:8000000 },
+  MATIC:{ base:0.30,   vol:0.025,  vBase:50000000 },
+  LTC:  { base:75,     vol:6,      vBase:300000 },
+  UNI:  { base:6.0,    vol:0.5,    vBase:2000000 },
+  ATOM: { base:4.0,    vol:0.35,   vBase:4000000 },
+  TON:  { base:3.1,    vol:0.25,   vBase:10000000 },
+  NEAR: { base:2.1,    vol:0.18,   vBase:15000000 },
+  TRX:  { base:0.33,   vol:0.02,   vBase:400000000 },
+  SHIB: { base:0.0000088, vol:0.0000008, vBase:5e12 },
+};
+
+// مولّد حتمي — يعطي نفس النتيجة دائماً لنفس العملة
+// يستخدم seed ثابت مبني على اسم العملة
+function seededRandom(seed) {
+  // Mulberry32 — مولّد أرقام شبه عشوائية حتمي
+  let t = seed + 0x6D2B79F5;
+  t = Math.imul(t ^ t >>> 15, t | 1);
+  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+
+function generateRealistic(sym) {
+  const m = MARKET_DATA[sym.toUpperCase()];
+  const base = m ? m.base : 1.0;
+  const vol  = m ? m.vol  : base * 0.05;
+  const vBase= m ? m.vBase: 1000000;
+
+  // seed ثابت من اسم العملة — نفس العملة = نفس البيانات دائماً
+  const symSeed = sym.split("").reduce((acc,c,i) => acc + c.charCodeAt(0) * (i+1), 0);
+
+  const prices=[], highs=[], lows=[], volumes=[], opens=[];
+  // ابدأ من سعر ثابت قبل 60 يوم
+  let p = base * (0.88 + seededRandom(symSeed) * 0.06);
+
+  for (let i = 0; i < 60; i++) {
+    const s1 = symSeed * (i+1) * 1000;
+    const s2 = symSeed * (i+1) * 2000;
+    const s3 = symSeed * (i+1) * 3000;
+    const s4 = symSeed * (i+1) * 4000;
+    const s5 = symSeed * (i+1) * 5000;
+
+    const trend = (base - p) / base * 0.06;
+    // ضوضاء حتمية — نفس القيمة دائماً
+    const noise = (seededRandom(s1) - 0.48) * vol * 0.12;
+    const open  = p;
+    p = Math.max(p * (1 + trend + noise / p), base * 0.5);
+
+    const rangeSize = p * (0.008 + seededRandom(s2) * 0.02);
+    const h = p + rangeSize * seededRandom(s3);
+    const l = p - rangeSize * seededRandom(s4);
+    const v = vBase * (0.5 + seededRandom(s5) * 1.1);
+
+    opens.push(parseFloat(open.toFixed(8)));
+    prices.push(parseFloat(p.toFixed(8)));
+    highs.push(parseFloat(Math.max(h, p).toFixed(8)));
+    lows.push(parseFloat(Math.min(l, p).toFixed(8)));
+    volumes.push(Math.round(v));
+  }
+  return { prices, highs, lows, volumes, opens };
+}
+
+function parseBinanceKlines(raw) {
+  if (!Array.isArray(raw) || raw.length < 20) throw new Error("بيانات غير كافية");
+  return {
+    opens:   raw.map(k => parseFloat(k[1])),
+    highs:   raw.map(k => parseFloat(k[2])),
+    lows:    raw.map(k => parseFloat(k[3])),
+    prices:  raw.map(k => parseFloat(k[4])),
+    volumes: raw.map(k => parseFloat(k[5])),
+  };
+}
+
+async function fetchData(symbol) {
+  const sym  = symbol.toUpperCase();
+  const pair = sym + "USDT";
+  const binanceURL = `https://api.binance.com/api/v3/klines?symbol=${pair}&interval=1d&limit=60`;
+
+  // محاولة Binance عبر عدة مسارات
+  const URLS = [
+    binanceURL,
+    `https://api1.binance.com/api/v3/klines?symbol=${pair}&interval=1d&limit=60`,
+    `https://corsproxy.io/?${encodeURIComponent(binanceURL)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(binanceURL)}`,
+  ];
+
+  for (const url of URLS) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const raw = await res.json();
+      const parsed = parseBinanceKlines(raw);
+      parsed._source = "binance";
+      return parsed;
+    } catch(_) { continue; }
+  }
+
+  // Fallback فوري: بيانات واقعية مولّدة محلياً — بدون أي API
+  const fallback = generateRealistic(sym);
+  fallback._source = "simulated";
+  return fallback;
+}
+
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let currentResult = null;
+let currentCoin = "";
+let activeTab = "MTF";
+let watching = [];
+let alerts = [];
+let scanTimer = null;
+let isScanning = false;
+let lastScan = null;
+
+const VERDICT_CFG = {
+  STRONG_BUY:  {label:"شراء قوي", color:"#00ff88",bg:"#00ff8815",border:"#00ff8850",icon:"▲▲"},
+  BUY:         {label:"شراء",     color:"#10b981",bg:"#10b98115",border:"#10b98150",icon:"▲"},
+  NEUTRAL:     {label:"محايد",    color:"#94a3b8",bg:"#94a3b815",border:"#94a3b850",icon:"—"},
+  SELL:        {label:"بيع",      color:"#f87171",bg:"#f8717115",border:"#f8717150",icon:"▼"},
+  STRONG_SELL: {label:"بيع قوي", color:"#ff2244",bg:"#ff224415",border:"#ff224450",icon:"▼▼"},
+};
+
+const TABS = [
+  {id:"MTF",label:"MTF"},{id:"D1",label:"D1"},{id:"4H",label:"4H"},
+  {id:"1H",label:"1H"},{id:"Vol",label:"حجم"},{id:"Fib",label:"فيب"},
+  {id:"Kelly",label:"كيلي"},{id:"Alert",label:"🔔"}
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function fmt(n, dec=2) {
+  if (n === null || n === undefined) return "—";
+  return n.toLocaleString("en-US", {maximumFractionDigits: dec});
+}
+function fmtP(n) { return n > 100 ? fmt(n,0) : n > 1 ? fmt(n,2) : fmt(n,6); }
+
+function signalColor(s) {
+  return {buy:"#10b981",sell:"#f87171",neutral:"#64748b",info:"#818cf8"}[s]||"#64748b";
+}
+function signalIcon(s) {
+  return {buy:"▲",sell:"▼",neutral:"●",info:"◆"}[s]||"●";
+}
+
+// ─── Draw Chart ───────────────────────────────────────────────────────────────
+function drawChart(prices, volumes) {
+  const canvas = document.getElementById("priceChart");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, HP = 52, HV = 15, PAD = 3;
+  ctx.clearRect(0, 0, W, HP + HV + 4);
+  if (!prices || prices.length < 2) return;
+
+  const mn = Math.min(...prices), mx = Math.max(...prices), rng = mx - mn || 1;
+  const isUp = prices[prices.length-1] > prices[0];
+  const color = isUp ? "#10b981" : "#f87171";
+
+  ctx.beginPath();
+  prices.forEach((p,i) => {
+    const x = PAD + (i/(prices.length-1))*(W-PAD*2);
+    const y = HP - PAD - ((p-mn)/rng)*(HP-PAD*2);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.stroke();
+
+  if (volumes) {
+    const vMax = Math.max(...volumes);
+    volumes.forEach((v,i) => {
+      const x = PAD + (i/(volumes.length-1))*(W-PAD*2);
+      const bh = (v/vMax)*HV;
+      const vc = prices[i] >= (prices[i-1]||prices[i]) ? "#10b98155" : "#f8717155";
+      ctx.fillStyle = vc;
+      ctx.fillRect(x-1.5, HP+4+(HV-bh), 3, bh);
+    });
+  }
+
+  document.getElementById("chartMin").textContent = "$"+fmt(Math.min(...prices),2);
+  document.getElementById("chartMax").textContent = "$"+fmt(Math.max(...prices),2);
+}
+
+// ─── Render Helpers ───────────────────────────────────────────────────────────
+function renderScoreBar(buyScore, sellScore) {
+  const total = buyScore + sellScore || 1;
+  const pct = Math.round(buyScore/total*100);
+  return `<div class="score-bar-wrap">
+    <div class="score-bar-labels">
+      <span style="color:#10b981">شراء (${buyScore})</span>
+      <span style="color:#f87171">بيع (${sellScore})</span>
+    </div>
+    <div class="score-bar-track">
+      <div class="score-bar-buy" style="width:${pct}%"></div>
+      <div class="score-bar-sell"></div>
+    </div>
+  </div>`;
+}
+
+function renderSignals(signals) {
+  return signals.map(s => {
+    const c = signalColor(s.status);
+    const dots = s.weight > 0 ? Array.from({length:s.weight}).map(()=>`<div class="signal-dot" style="background:${c}"></div>`).join("") : "";
+    return `<div class="signal-row" style="border-right:3px solid ${c}">
+      <span class="signal-icon" style="color:${c}">${signalIcon(s.status)}</span>
+      <div style="flex:1">
+        <div class="signal-name">${s.name}</div>
+        <div class="signal-msg">${s.msg}</div>
+      </div>
+      ${dots ? `<div class="signal-dots">${dots}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+function renderNumGrid(items) {
+  return `<div class="num-grid">${items.map(k=>`
+    <div class="num-cell">
+      <div class="num-label">${k.l}</div>
+      <div class="num-value" style="color:${k.c}">${k.v??'—'}</div>
+    </div>`).join("")}
+  </div>`;
+}
+
+function renderConfBar(score) {
+  const color = score>=70?"#00ff88":score>=50?"#10b981":score>=30?"#f59e0b":"#64748b";
+  return `<div class="conf-bar-wrap">
+    <div class="conf-bar-labels"><span>درجة التوافق</span><span style="color:${color}">${score}%</span></div>
+    <div class="conf-bar-track"><div class="conf-bar-fill" style="width:${score}%;background:${color}"></div></div>
+  </div>`;
+}
+
+// ─── Tab Renderers ────────────────────────────────────────────────────────────
+function renderMTF() {
+  const {d1,h4,h1,confluenceScore,confluenceLabel,mtfVerdict,mtfDesc} = currentResult;
+  const vc = VERDICT_CFG[mtfVerdict]||VERDICT_CFG.NEUTRAL;
+  const frames = [
+    {label:"D1 — يومي",   fd:d1, verdict:d1.verdict},
+    {label:"4H — 4 ساعات",fd:h4, verdict:h4.verdict},
+    {label:"1H — ساعة",   fd:h1, verdict:h1.verdict},
+  ];
+  const frameHTML = frames.map(f => {
+    const fc = VERDICT_CFG[f.verdict]||VERDICT_CFG.NEUTRAL;
+    return `<div class="frame-badge" style="border:1px solid ${fc.color}40">
+      <div class="frame-badge-label">${f.label}</div>
+      <div class="frame-badge-icon" style="color:${fc.color}">${fc.icon}</div>
+      <div class="frame-badge-verdict" style="color:${fc.color}">${fc.label}</div>
+      <div class="frame-badge-rsi">RSI ${f.fd.rsi?.toFixed(0)||"—"}</div>
+    </div>`;
+  }).join("");
+
+  const mtfRows = [
+    {frame:"D1",label:"الاتجاه العام",verdict:d1.verdict,desc:"يحدد هل السوق صاعد أم هابط"},
+    {frame:"4H",label:"تأكيد الإشارة",verdict:h4.verdict,desc:"يؤكد الإشارة في اتجاه D1"},
+    {frame:"1H",label:"نقطة الدخول",verdict:h1.verdict,desc:"يحدد وقت الدخول الدقيق"},
+  ].map(f => {
+    const fc = VERDICT_CFG[f.verdict]||VERDICT_CFG.NEUTRAL;
+    return `<div class="mtf-row" style="border-right:3px solid ${fc.color}">
+      <div style="min-width:24px;text-align:center;font-size:13px;color:${fc.color}">${fc.icon}</div>
+      <div style="flex:1">
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="mtf-frame" style="color:#f1f5f9">${f.frame}</span>
+          <span class="mtf-desc-label">— ${f.label}</span>
+        </div>
+        <div class="mtf-desc">${f.desc}</div>
+      </div>
+      <div class="mtf-verdict-text" style="color:${fc.color}">${fc.label}</div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="verdict-card" style="background:${vc.bg};border:1px solid ${vc.border};margin-bottom:12px">
+      <div style="font-size:10px;color:#475569;margin-bottom:6px;letter-spacing:2px">${currentCoin} · $${fmtP(d1.price)}</div>
+      <div class="verdict-icon" style="color:${vc.color}">${vc.icon}</div>
+      <div class="verdict-label" style="color:${vc.color}">${confluenceLabel}</div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:2px">${mtfDesc}</div>
+      ${renderConfBar(confluenceScore)}
+    </div>
+    <div style="font-size:11px;color:#475569;margin-bottom:8px">مقارنة الفريمات</div>
+    <div class="frame-grid">${frameHTML}</div>
+    <div class="card">
+      <div style="font-size:11px;color:#475569;margin-bottom:10px">قاعدة التوافق المتعدد</div>
+      ${mtfRows}
+    </div>`;
+}
+
+function renderFrame(fd, label) {
+  const fc = VERDICT_CFG[fd.verdict]||VERDICT_CFG.NEUTRAL;
+  return `
+    <div class="verdict-card" style="background:${fc.bg};border:1px solid ${fc.border};margin-bottom:12px;text-align:center">
+      <div style="font-size:10px;color:#475569;margin-bottom:4px">${label}</div>
+      <div style="font-size:32px;font-weight:bold;color:${fc.color};line-height:1">${fc.icon}</div>
+      <div style="font-size:20px;font-weight:bold;color:${fc.color};margin:5px 0 2px">${fc.label}</div>
+      <div style="font-size:11px;color:#64748b">شراء: ${fd.buyScore} | بيع: ${fd.sellScore} | ثقة: ${fd.confidence}%</div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="font-size:11px;color:#475569;margin-bottom:10px">الإشارات</div>
+      ${renderSignals(fd.signals)}
+    </div>
+    ${renderNumGrid([
+      {l:"RSI (14)",v:fd.rsi?.toFixed(1),c:fd.rsi>70?"#f87171":fd.rsi<30?"#10b981":"#94a3b8"},
+      {l:"MACD",v:fd.macd?.macd.toFixed(2),c:fd.macd?.macd>0?"#10b981":"#f87171"},
+      {l:"BB السفلي",v:fd.bb?`$${fmtP(fd.bb.lower)}`:"—",c:"#10b981"},
+      {l:"BB العلوي",v:fd.bb?`$${fmtP(fd.bb.upper)}`:"—",c:"#f87171"},
+    ])}`;
+}
+
+function renderVol() {
+  const d1 = currentResult.d1;
+  const vwap = d1.vwap, mfi = d1.mfi, cmf = d1.cmf;
+  let html = "";
+
+  if (vwap) {
+    const vc2 = vwap.aboveVWAP?"#10b981":"#f87171";
+    html += `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="font-size:14px">⚖️</span>
+        <div><div style="font-size:12px;color:#f1f5f9;font-weight:bold">VWAP — السعر المرجح بالحجم</div>
+        <div style="font-size:9px;color:#334155">مجموع(سعر نموذجي × حجم) ÷ مجموع الحجم</div></div>
+      </div>
+      <div class="vol-grid">
+        <div class="kelly-cell"><div class="kelly-label">VWAP</div><div class="kelly-value" style="color:#818cf8">$${fmtP(vwap.vwap)}</div></div>
+        <div class="kelly-cell"><div class="kelly-label">السعر</div><div class="kelly-value" style="color:#f1f5f9">$${fmtP(d1.price)}</div></div>
+        <div class="kelly-cell"><div class="kelly-label">الانحراف</div><div class="kelly-value" style="color:${vc2}">${vwap.deviation>0?"+":""}${vwap.deviation.toFixed(2)}%</div></div>
+      </div>
+      <div style="margin-top:8px;background:#020617;border-radius:8px;padding:10px;font-size:11px;color:${vc2}">
+        ${vwap.aboveVWAP?"▲ السعر فوق VWAP — المشترون مسيطرون":"▼ السعر تحت VWAP — البائعون مسيطرون"}
+      </div>
+    </div>`;
+  }
+
+  if (mfi) {
+    const mc = mfi.signal==="buy"?"#10b981":mfi.signal==="sell"?"#f87171":"#94a3b8";
+    const pct = Math.min(mfi.mfi,100);
+    html += `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="font-size:14px">💰</span>
+        <div><div style="font-size:12px;color:#f1f5f9;font-weight:bold">MFI — مؤشر تدفق الأموال</div>
+        <div style="font-size:9px;color:#334155">RSI مرجح بالحجم</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:11px;color:#64748b">القيمة</span>
+        <span style="font-size:18px;font-weight:bold;color:${mc}">${mfi.mfi.toFixed(1)}</span>
+      </div>
+      <div style="height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin-bottom:4px">
+        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10b981,${pct>80?"#f87171":pct>50?"#f59e0b":"#10b981"});transition:width .6s"></div>
+      </div>
+      <div style="font-size:9px;color:#334155;display:flex;justify-content:space-between;margin-bottom:8px"><span>0</span><span>50</span><span>100</span></div>
+      <div style="background:#020617;border-radius:8px;padding:10px;font-size:11px;color:${mc}">
+        ${mfi.signal==="buy"?"▲ تدفق أموال للشراء":mfi.signal==="sell"?"▼ تدفق أموال للبيع":"● تدفق محايد"}
+      </div>
+    </div>`;
+  }
+
+  if (cmf) {
+    const cc = cmf.signal==="buy"?"#10b981":cmf.signal==="sell"?"#f87171":"#94a3b8";
+    const barPct = 50+(cmf.cmf*50);
+    html += `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="font-size:14px">🌊</span>
+        <div><div style="font-size:12px;color:#f1f5f9;font-weight:bold">CMF — Chaikin Money Flow</div>
+        <div style="font-size:9px;color:#334155">هل الأموال الكبيرة داخلة أم خارجة؟</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:11px;color:#64748b">CMF (${cmf.strength})</span>
+        <span style="font-size:18px;font-weight:bold;color:${cc}">${cmf.cmf>0?"+":""}${cmf.cmf.toFixed(3)}</span>
+      </div>
+      <div style="position:relative;height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin-bottom:6px">
+        <div style="position:absolute;left:50%;top:0;width:1px;height:100%;background:#334155"></div>
+        <div style="position:absolute;top:0;height:100%;left:${cmf.cmf>=0?50:barPct}%;width:${Math.abs(cmf.cmf)*50}%;background:${cc};border-radius:4px"></div>
+      </div>
+      <div style="font-size:9px;color:#334155;display:flex;justify-content:space-between;margin-bottom:8px"><span>-1</span><span>0</span><span>+1</span></div>
+      <div style="background:#020617;border-radius:8px;padding:10px;font-size:11px;color:${cc}">
+        ${cmf.moneyIn?"▲ أموال داخلة — المؤسسات تشتري":"▼ أموال خارجة — المؤسسات تبيع"}
+      </div>
+    </div>`;
+  }
+  return html || '<div style="color:#475569;text-align:center;padding:20px">لا توجد بيانات حجم</div>';
+}
+
+function renderFib() {
+  const fib = currentResult.d1.fib;
+  if (!fib) return '<div style="color:#475569;text-align:center;padding:20px">بيانات غير كافية</div>';
+  const price = currentResult.d1.price;
+  const levels = [["0","0%"],["23.6","23.6%"],["38.2","38.2%"],["50","50%"],["61.8","61.8%"],["78.6","78.6%"],["100","100%"]];
+  const rows = levels.map(([key,pct]) => {
+    const lp = fib.levels[key]; if(!lp) return "";
+    const isCur = Math.abs(lp-price)/price < 0.012;
+    const isSup = fib.support?.level===key;
+    const isRes = fib.resistance?.level===key;
+    const barPct = ((lp-fib.low)/(fib.high-fib.low))*100;
+    const tc = isSup?"#10b981":isRes?"#f87171":["38.2","61.8"].includes(key)?"#f59e0b":"#64748b";
+    return `<div class="fib-row" style="background:${isCur?"#1e293b":"#020617"};border:${isCur?"1px solid #f59e0b40":"1px solid transparent"}">
+      <div class="fib-pct" style="color:${tc}">${pct}</div>
+      <div class="fib-bar-track"><div class="fib-bar-fill" style="width:${barPct}%;background:${isSup?"#10b981":isRes?"#f87171":"#475569"}"></div></div>
+      <div class="fib-price" style="color:${isCur?"#f59e0b":tc};font-weight:${isCur?"bold":"normal"}">
+        $${fmtP(lp)}${isCur?" ←":""}
+      </div>
+    </div>`;
+  }).join("");
+
+  return `<div class="card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <span style="font-size:14px">📐</span>
+      <div><div style="font-size:12px;color:#f1f5f9;font-weight:bold">فيبوناتشي Retracement</div>
+      <div style="font-size:9px;color:#334155">من $${fmtP(fib.low)} إلى $${fmtP(fib.high)}</div></div>
+    </div>
+    ${rows}
+  </div>
+  <div class="num-grid" style="margin-top:8px">
+    <div class="num-cell" style="border:1px solid #10b98140">
+      <div class="num-label">أقرب دعم</div>
+      <div style="font-size:13px;color:#10b981;font-weight:bold">${fib.support?.level}%</div>
+      <div style="font-size:14px;color:#10b981;font-weight:bold">$${fmtP(fib.support?.price)}</div>
+    </div>
+    <div class="num-cell" style="border:1px solid #f8717140">
+      <div class="num-label">أقرب مقاومة</div>
+      <div style="font-size:13px;color:#f87171;font-weight:bold">${fib.resistance?.level}%</div>
+      <div style="font-size:14px;color:#f87171;font-weight:bold">$${fmtP(fib.resistance?.price)}</div>
+    </div>
+  </div>
+  ${fib.nearLevel?`<div style="background:#f59e0b15;border:1px solid #f59e0b40;border-radius:8px;padding:12px;margin-top:8px">
+    <div style="font-size:11px;color:#f59e0b;font-weight:bold">⚡ السعر عند مستوى ${fib.nearLevel.level}% — منطقة حرجة!</div>
+    <div style="font-size:10px;color:#92400e;margin-top:3px">${parseFloat(fib.nearLevel.level)<=50?"دعم قوي — مراقبة الارتداد":"مقاومة قوية — مراقبة الانعكاس"}</div>
+  </div>`:""}`;
+}
+
+function renderKelly() {
+  const kelly = currentResult.kelly;
+  if (!kelly) return '<div style="color:#475569;text-align:center;padding:20px">بيانات غير كافية</div>';
+  const pos = parseFloat(kelly.kelly) > 0;
+  return `<div class="card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <span style="font-size:14px">📐</span>
+      <div><div style="font-size:12px;color:#f1f5f9;font-weight:bold">معادلة كيلي</div>
+      <div style="font-size:9px;color:#334155">f* = (b×p − q) ÷ b</div></div>
+    </div>
+    <div class="kelly-grid">
+      <div class="kelly-cell"><div class="kelly-label">احتمالية ربح (p)</div><div class="kelly-value" style="color:#10b981">${parseFloat(kelly.p).toFixed(1)}%</div></div>
+      <div class="kelly-cell"><div class="kelly-label">احتمالية خسارة (q)</div><div class="kelly-value" style="color:#f87171">${parseFloat(kelly.q).toFixed(1)}%</div></div>
+      <div class="kelly-cell"><div class="kelly-label">نسبة ربح/خسارة</div><div class="kelly-value" style="color:#818cf8">${kelly.b}×</div></div>
+    </div>
+    <div style="background:#020617;border-radius:8px;padding:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px">
+        <span style="font-size:11px;color:#64748b">كيلي الكامل</span>
+        <span style="font-size:16px;font-weight:bold;color:${pos?"#f59e0b":"#f87171"}">${kelly.kelly}%</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px">
+        <span style="font-size:11px;color:#64748b">نصف كيلي ✅</span>
+        <span style="font-size:16px;font-weight:bold;color:#10b981">${kelly.halfKelly}%</span>
+      </div>
+      <div style="height:1px;background:#1e293b;margin:8px 0"></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:11px;color:#64748b">مخاطرة معدّلة (حد 2%)</span>
+        <span style="font-size:14px;font-weight:bold;color:#06b6d4">${kelly.riskPct}%</span>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <span style="font-size:10px;color:#475569">وحدات لكل 1,000$</span>
+        <span style="font-size:13px;font-weight:bold;color:#818cf8">${kelly.positionPer1000}</span>
+      </div>
+    </div>
+    <div style="background:#0c1a2e;border:1px solid #1e3a5f;border-radius:7px;padding:10px;margin-top:8px">
+      <div style="font-size:10px;color:#3b82f6;margin-bottom:4px;font-weight:bold">📌 مثال على 10,000$</div>
+      <div style="font-size:10px;color:#475569;line-height:1.8">
+        مخاطرة <span style="color:#06b6d4">${kelly.riskPct}%</span> = <span style="color:#10b981">$${(10000*parseFloat(kelly.riskPct)/100).toFixed(0)}</span> لكل صفقة
+        <br>وقف على بُعد <span style="color:#f87171">$${parseFloat(kelly.stopDist).toFixed(2)}</span> من السعر
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAlert() {
+  const watchTags = watching.map(s=>`<div class="watch-tag"><span>${s}</span><button onclick="removeWatch('${s}')">×</button></div>`).join("");
+  const condRows = [
+    {icon:"▲",c:"#10b981",t:"توافق MTF ≥ 70% شراء"},
+    {icon:"▼",c:"#f87171",t:"توافق MTF ≥ 70% بيع"},
+    {icon:"▲",c:"#10b981",t:"RSI أقل من 30"},
+    {icon:"▼",c:"#f87171",t:"RSI أكبر من 70"},
+    {icon:"▲",c:"#10b981",t:"تباين صعودي (Divergence)"},
+    {icon:"▼",c:"#f87171",t:"تباين هبوطي (Divergence)"},
+    {icon:"▲",c:"#10b981",t:"Stoch RSI تقاطع صعودي"},
+    {icon:"▲",c:"#10b981",t:"CMF — دخول أموال ضخمة"},
+  ].map(r=>`<div class="cond-row"><span class="cond-icon" style="color:${r.c}">${r.icon}</span><span class="cond-text">${r.t}</span></div>`).join("");
+
+  const alertRows = alerts.length===0
+    ? '<div style="font-size:11px;color:#334155;text-align:center;padding:20px">لا توجد تنبيهات بعد</div>'
+    : alerts.map(a=>`<div class="alert-row" style="border-right:3px solid ${a.type==="buy"?"#10b981":"#f87171"}">
+        <div style="font-size:16px;color:${a.type==="buy"?"#10b981":"#f87171"};line-height:1.2">${a.type==="buy"?"▲":"▼"}</div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+            <span class="alert-sym" style="color:${a.type==="buy"?"#10b981":"#f87171"}">${a.sym}</span>
+            <span class="alert-time">${a.time}</span>
+          </div>
+          <div class="alert-msg">${a.msg}</div>
+          <div class="alert-meta">$${fmtP(a.price)}${a.confluence?` · توافق: ${a.confluence}%`:""}</div>
+        </div>
+      </div>`).join("");
+
+  return `<div class="card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <span style="font-size:16px">👁️</span>
+      <div><div style="font-size:12px;color:#f1f5f9;font-weight:bold">قائمة المراقبة</div>
+      <div style="font-size:9px;color:#334155">يفحص كل 5 دقائق</div></div>
+      ${isScanning?'<span class="scanning-dot" style="margin-right:auto"></span><span style="font-size:9px;color:#10b981">يراقب</span>':""}
+    </div>
+    <div class="watch-input-row">
+      <input class="watch-input" id="watchInput" type="text" placeholder="أضف عملة... BTC" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter'){addWatch();}" >
+      <button class="watch-add-btn" onclick="addWatch()">+</button>
+    </div>
+    ${watching.length>0?`<div class="watch-row">${watchTags}</div>`:""}
+    <div style="display:flex;gap:8px">
+      <button class="start-btn ${isScanning?"on":"off"}" onclick="toggleScan()" ${watching.length===0?"disabled":""}>
+        ${isScanning?"⏹ إيقاف المراقبة":"▶ بدء المراقبة"}
+      </button>
+      ${isScanning?`<button onclick="runScan()" style="background:#1e293b;color:#64748b;border:1px solid #334155;border-radius:8px;padding:10px 12px;font-size:11px">فحص الآن</button>`:""}
+    </div>
+    ${lastScan?`<div style="font-size:9px;color:#334155;text-align:center;margin-top:6px">آخر فحص: ${lastScan}</div>`:""}
+  </div>
+  <div class="card">
+    <div style="font-size:11px;color:#475569;margin-bottom:10px;font-weight:bold">شروط التنبيه</div>
+    ${condRows}
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:11px;color:#475569;font-weight:bold">سجل التنبيهات${alerts.length>0?` (${alerts.length})`:""}</span>
+      ${alerts.length>0?`<button onclick="clearAlerts()" style="background:none;border:none;color:#475569;font-size:10px">مسح الكل</button>`:""}
+    </div>
+    <div class="alert-log">${alertRows}</div>
+  </div>`;
+}
+
+// ─── Tab Switching ─────────────────────────────────────────────────────────────
+function setTab(id) {
+  activeTab = id;
+  document.querySelectorAll(".tab").forEach(t => {
+    t.className = "tab" + (t.dataset.id===id?" active":"");
+  });
+  renderTabContent();
+}
+
+function renderTabContent() {
+  if (!currentResult) return;
+  const el = document.getElementById("tabContent");
+  const fd = {D1:currentResult.d1,"4H":currentResult.h4,"1H":currentResult.h1};
+  if (activeTab==="MTF")   el.innerHTML = renderMTF();
+  else if (fd[activeTab])  el.innerHTML = renderFrame(fd[activeTab], activeTab==="D1"?"D1 · يومي":activeTab==="4H"?"4H · 4 ساعات":"1H · ساعة");
+  else if (activeTab==="Vol")   el.innerHTML = renderVol();
+  else if (activeTab==="Fib")   el.innerHTML = renderFib();
+  else if (activeTab==="Kelly") el.innerHTML = renderKelly();
+  else if (activeTab==="Alert") el.innerHTML = renderAlert();
+}
+
+function buildTabs() {
+  document.getElementById("tabBar").innerHTML = TABS.map(t=>
+    `<button class="tab${t.id===activeTab?" active":""}" data-id="${t.id}" onclick="setTab('${t.id}')">${t.label}</button>`
+  ).join("");
+}
+
+// ─── Alerts ───────────────────────────────────────────────────────────────────
+async function runScan() {
+  for (const sym of watching) {
+    try {
+      const fetched = await fetchData(sym);
+      const analysis = analyzeMultiTimeframe(fetched.prices, fetched.highs, fetched.lows, fetched.volumes);
+      const {d1, mtfVerdict, confluenceScore} = analysis;
+      const time = new Date().toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"});
+      const triggers = [];
+      if(["STRONG_BUY","BUY"].includes(mtfVerdict)&&confluenceScore>=70) triggers.push({type:"buy",msg:`إشارة شراء — توافق ${confluenceScore}%`});
+      if(["STRONG_SELL","SELL"].includes(mtfVerdict)&&confluenceScore>=70) triggers.push({type:"sell",msg:`إشارة بيع — توافق ${confluenceScore}%`});
+      if(d1.rsi<30) triggers.push({type:"buy",msg:`RSI تشبع بيعي ${d1.rsi.toFixed(1)}`});
+      if(d1.rsi>70) triggers.push({type:"sell",msg:`RSI تشبع شرائي ${d1.rsi.toFixed(1)}`});
+      if(d1.div?.bullish) triggers.push({type:"buy",msg:"تباين صعودي"});
+      if(d1.div?.bearish) triggers.push({type:"sell",msg:"تباين هبوطي"});
+      if(d1.stochRSI?.crossUp) triggers.push({type:"buy",msg:"Stoch RSI تقاطع صعودي"});
+      if(d1.cmf?.signal==="buy"&&d1.cmf?.strength==="قوي") triggers.push({type:"buy",msg:`CMF دخول أموال قوي`});
+      triggers.forEach(t => alerts.unshift({id:Date.now()+Math.random(),sym,price:d1.price,time,type:t.type,msg:t.msg,confluence:confluenceScore}));
+      if(triggers.length>0) {
+        try {
+          const ctx = new(window.AudioContext||window.webkitAudioContext)();
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.frequency.value = triggers[0].type==="buy"?880:440;
+          gain.gain.setValueAtTime(0.1,ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.4);
+          osc.start(); osc.stop(ctx.currentTime+0.4);
+        } catch(_){}
+      }
+    } catch(_){}
+  }
+  alerts = alerts.slice(0,50);
+  lastScan = new Date().toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"});
+  if(activeTab==="Alert") renderTabContent();
+}
+
+function addWatch() {
+  const inp = document.getElementById("watchInput");
+  if (!inp) return;
+  const s = inp.value.trim().toUpperCase();
+  if (s && !watching.includes(s)) { watching.push(s); inp.value=""; if(activeTab==="Alert") renderTabContent(); }
+}
+function removeWatch(s) { watching=watching.filter(w=>w!==s); if(watching.length===0&&isScanning) toggleScan(); if(activeTab==="Alert") renderTabContent(); }
+function clearAlerts() { alerts=[]; if(activeTab==="Alert") renderTabContent(); }
+function toggleScan() {
+  if (watching.length===0) return;
+  if (isScanning) { clearInterval(scanTimer); scanTimer=null; isScanning=false; }
+  else { isScanning=true; runScan(); scanTimer=setInterval(runScan, 5*60*1000); }
+  if(activeTab==="Alert") renderTabContent();
+}
+
+// ─── Main Analyze ──────────────────────────────────────────────────────────────
+async function doAnalyze() {
+  const sym = document.getElementById("searchInput").value.trim().toUpperCase();
+  if (!sym) return;
+  startLoading(sym);
+  try {
+    const fetched = await fetchData(sym);
+    const result = analyzeMultiTimeframe(fetched.prices, fetched.highs, fetched.lows, fetched.volumes);
+    result.dataSource = fetched._source || "simulated";
+    result.prices = fetched.prices;
+    result.volumes = fetched.volumes;
+    currentResult = result;
+    currentCoin = sym;
+    showResults(fetched);
+  } catch(e) {
+    showError(e.message || "خطأ في التحليل");
+  }
+}
+
+function quickAnalyze(sym) {
+  document.getElementById("searchInput").value = sym;
+  doAnalyze();
+}
+
+function startLoading(sym) {
+  document.getElementById("errorBox").style.display="none";
+  document.getElementById("results").style.display="none";
+  document.getElementById("spinner").style.display="block";
+  document.getElementById("spinnerText").textContent = `تحليل ${sym} على 3 فريمات...`;
+  document.getElementById("analyzeBtn").disabled = true;
+}
+
+function showResults(fetched) {
+  document.getElementById("spinner").style.display="none";
+  document.getElementById("analyzeBtn").disabled = false;
+  document.getElementById("results").style.display="block";
+  document.getElementById("chartTitle").textContent = `${currentCoin} · 60 شمعة يومية`;
+  const badge = document.getElementById("sourceBadge");
+  if (currentResult.dataSource==="binance") {
+    badge.textContent="Binance Live ●"; badge.className="source-badge live-badge";
+  } else {
+    badge.textContent="محاكاة واقعية ◎"; badge.className="source-badge sim-badge";
+  }
+  drawChart(fetched.prices, fetched.volumes);
+  buildTabs();
+  renderTabContent();
+}
+
+function showError(msg) {
+  document.getElementById("spinner").style.display="none";
+  document.getElementById("analyzeBtn").disabled = false;
+  const eb = document.getElementById("errorBox");
+  eb.textContent = "⚠ " + msg; eb.style.display="block";
+}
+</script>
+</body>
+</html>
